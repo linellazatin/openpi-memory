@@ -6,6 +6,11 @@
 
 Set `"shared_dir": true` in `memory.jsonc` to move the index and topic files to `~/.agents/memory/` — a location intended to be shared with other tools that use the same on-disk format (e.g. [openclaude-memory](https://github.com/) for opencode). `memory.jsonc` itself and `HANDOFF.md` are never affected by this setting; they always stay in pi's own agent directory.
 
+Two knobs are deliberately independent of pi's agent location:
+
+- The shared-storage home root is resolved at load time from `PI_SHARED_MEMORY_HOME` (test isolation only; defaults to the real home directory). A `--agent-dir` or `PI_CODING_AGENT_DIR` override does not move the shared store — the point of the shared store is that it is cross-tool, not per-agent-instance. For isolated sessions, point `PI_SHARED_MEMORY_HOME` at a fixture root.
+- `memory.jsonc` and `HANDOFF.md` follow pi's agent-directory resolution (`--agent-dir` / `PI_CODING_AGENT_DIR`), so config and the compaction handoff stay local to the agent launch.
+
 The first time `shared_dir` resolves to `true`, the extension performs a one-time merge carry-over from `~/.pi/agent/memory/` into `~/.agents/memory/`. Unlike a simple copy, **the merge is safe even if another tool has already written to the shared directory**: local entries whose topic file is absent in the shared dir are appended to the shared `MEMORY.md` and their files are copied in. If a local filename collides with a pre-existing shared file of *different* content, the local file is copied under a `-opim` suffix (e.g. `docker-setup-opim.md`) and the shared index gains a corresponding entry. If the content is identical, it is a no-op — no duplicate file or entry is created. Files already present in the shared dir are never modified or deleted.
 
 This merge runs at most once, ever — not once per process. Completion is marked by an empty sentinel file, `~/.pi/agent/memory/.shared-dir-migrated`, written only after a successful locked merge. Every process start after that checks for the sentinel first: if present, the whole merge is skipped. If another writer holds the shared lock, carry-over waits for a later call instead of writing unlocked.

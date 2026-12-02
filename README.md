@@ -22,7 +22,13 @@ A port of [openclaude-memory](https://github.com/linellazatin/openclaude-memory)
 > Considering that vast majority of people who use **pi** literally creates their own extensions, I'm shooting my shot on this memory extension that I believe is good enough to be your *ultra-simplest* memory handler.
 
 >
-> `Compatibility checks passed on pi 0.87.0, 0.99.1, 1.1.0, 1.2.0, 1.5.0, and 1.6.0`
+> `Compatibility checks passed on pi 0.87.0, 0.99.1, 1.1.0, 1.2.0, 1.5.0, 1.6.0, and 1.7.0`
+>
+> ## v0.3.13 - pi 1.7.0 compatibility (CI + docs)
+>
+> - pi 1.7.0 added to the CI compatibility matrix; documentation refreshed for pi 1.7.0
+> - deliberate `session_compact_failed` omission and shared-store independence documented
+> - no pi API migration required; the pi 0.87.0 floor and pi 1.2.0 lockfile baseline are unchanged
 >
 > ## v0.3.12 - pi 1.6 compatibility
 >
@@ -112,7 +118,7 @@ Just files, structure, and an agent that knows where to look.
 ~/.pi/agent/HANDOFF.md      # compaction handoff entries (auto-managed, always local)
 ```
 
-All files are plain text. You can read, edit, and delete them at any time. The default location respects `PI_CODING_AGENT_DIR` if set (pi's config-dir override).
+All files are plain text. You can read, edit, and delete them at any time. The default location respects `PI_CODING_AGENT_DIR` if set (pi's config-dir override; in pi 1.7.0, `--agent-dir <dir>` is the command-line form of that override, applied before the extension loads).
 
 `MEMORY.md` is the index that gets injected into the system prompt. Each entry points to a topic file. Topic files hold the full content — they are read on-demand, not injected wholesale; extension previews and body search inspect only their first 50 KiB. `memory.jsonc` holds your persist rules and config scalars. `HANDOFF.md` is managed automatically by the compaction handoff feature. Raw and summary entries are capped at 12 KiB, including metadata and truncation markers; reads inspect only the final 50 KiB of history.
 
@@ -185,7 +191,7 @@ pi install git:github.com/linellazatin/openpi-memory
 
 The extension and skill load automatically after install. No further setup.
 
-**Requires pi coding agent `>=0.87.0`** (tests and typecheck verified on pi `0.87.0`, `0.99.1`, `1.1.0`, `1.2.0`, `1.5.0`, and `1.6.0`). This is declared as an advisory `peerDependency` — pi provides its own copy of the API at runtime, so npm won't hard-block an older install; if you're on an older pi and auto-resume/consolidation stop working, upgrade pi.
+**Requires pi coding agent `>=0.87.0`** (tests and typecheck verified on pi `0.87.0`, `0.99.1`, `1.1.0`, `1.2.0`, `1.5.0`, `1.6.0`, and `1.7.0`). This is declared as an advisory `peerDependency` — pi provides its own copy of the API at runtime, so npm won't hard-block an older install; if you're on an older pi and auto-resume/consolidation stop working, upgrade pi.
 
 ## Update
 
@@ -200,7 +206,7 @@ pi update --extensions
 ```
 or just always do ` --all` for convenience
 
-Versioned installs (e.g. `npm:@openlines/openpi-memory@0.3.12`) are pinned and skipped by `--extensions`. Use `pi install npm:@openlines/openpi-memory@new-version` to move to a specific version.
+Versioned installs (e.g. `npm:@openlines/openpi-memory@0.3.13`) are pinned and skipped by `--extensions`. Use `pi install npm:@openlines/openpi-memory@new-version` to move to a specific version.
 
 ## Uninstall
 
