@@ -16,6 +16,8 @@ Global memory persists across all pi sessions. It lives at:
 ~/.pi/agent/HANDOFF.md      # compaction handoff entries (auto-managed, always local)
 ```
 
+`HANDOFF.md` holds one dated entry per threshold compaction (capped at `handoff_keep`, default 3) and is injected into context after compaction. Never write to or edit it by hand — use `write_memory` for durable facts.
+
 ## Available tools
 
 The extension registers three native tools. Use these instead of raw Write/Edit tools for all memory operations — they handle file format, frontmatter, and index maintenance automatically.
@@ -28,13 +30,16 @@ The extension registers three native tools. Use these instead of raw Write/Edit 
 
 ## Reading memory
 
-`MEMORY.md` is injected into your system prompt on the first user prompt of each session, and every `inject_every_n_turns` user prompts thereafter (default: 5; set to 1 in `memory.jsonc` for every-prompt injection). Custom-message runs triggered by extensions do not advance this interval or consume compaction handoffs.
+`MEMORY.md` is injected into your system prompt on the first user prompt of each session, and every `inject_every_n_turns` user prompts thereafter (default: 5; set to 1 in `memory.jsonc` for every-prompt injection). Custom-message runs triggered by extensions do not advance this interval or consume compaction handoffs. Compaction resets the interval: the first prompt of any session, including the first prompt after compaction, always re-injects. On skipped turns the index is absent from context — read it directly when you need it.
 
-If `## Global Memory` is not in your current context, read it directly (path depends on `shared_dir` — see "## Memory Rules" injected context or `memory.jsonc` for the active location):
+If `## Global Memory` is not in your current context, read the index file directly. The path depends on `shared_dir` in `memory.jsonc`:
 
 ```
-Read ~/.pi/agent/memory/MEMORY.md
+Local (default):      Read ~/.pi/agent/memory/MEMORY.md
+shared_dir: true:  Read ~/.agents/memory/MEMORY.md
 ```
+
+When `shared_dir` is `true`, index and topic files live in `~/.agents/memory/` and are visible to other tools using the same on-disk layout — do not persist ephemeral or private data there. `memory.jsonc` and `HANDOFF.md` always stay in pi's agent directory regardless of `shared_dir`.
 
 ## Memory Types
 
@@ -86,6 +91,14 @@ Always use `write_memory` — never edit `MEMORY.md` or topic files directly. To
 
 **Pin-preservation**: passing `pin: false` to `write_memory` on an already-pinned entry does NOT unpin it — the existing `[pin]` is preserved. Use `pin_memory({ topic, pin: false })` to explicitly unpin.
 
+## Known failure modes
+
+- **Pinned entry resists removal** — `remove_memory` (or the browser's `[r]` hotkey) refuses a pinned entry. Unpin it first with `pin_memory({ topic, pin: false })` (or `/memory unpin <topic>`), then remove.
+- **Invalid topic or summary** — topics must be non-blank, produce a filename slug, and contain no newlines or Markdown link characters; the summary is required, normalized to one line, and capped at 500 characters. `last-session-recap` and `memory`/`MEMORY.md` are reserved names that cannot be written.
+- **Ambiguous match** — a remove/pin query that matches more than one entry is refused and the result names the matches. Pass the exact topic name or a narrower query.
+- **No match** — nothing by that name or filename exists. Check the spelling and pass the exact topic name; when in doubt, read the index first.
+- **Busy result** — another tool or process holds the memory lock (a message says the memory store is busy). This is transient: wait a moment and retry rather than bypassing the lock.
+
 ## Freshness verification
 
 Before acting on anything named in a memory — a file path, function name, config flag, or external URL — verify it still exists:
@@ -111,8 +124,10 @@ Where `slug` is the topic's filename without `.md`. A `[[slug]]` that doesn't ma
 Each entry in `MEMORY.md` follows this format:
 
 ```
-- [Topic Name](filename.md) [pin] YYYY-MM-DD [stale?] -- one-line summary
+- [Topic Name](filename.md) [pin] 2026-08-07T13:15:30+08:00 [stale?] -- one-line summary
 ```
+
+The date stamp is a full ISO 8601 datetime with the host timezone offset; legacy date-only stamps (`YYYY-MM-DD`) remain readable.
 
 - `[pin]` — entry will never be a removal candidate and never flagged as stale
 - `[stale?]` — entry has not been updated in over `stale_after_days` days (default: 180)
@@ -120,10 +135,10 @@ Each entry in `MEMORY.md` follows this format:
 
 ## Stale entries
 
-The extension stamps `[stale?]` on index entries older than `stale_after_days` (default 180, configurable in `memory.jsonc`). The flag appears in the index line after the date:
+The extension stamps `[stale?]` on index entries whose last update is older than `stale_after_days` (default 180, configurable in `memory.jsonc`). The flag appears in the index line, right after the timestamp:
 
 ```
-- [Topic Name](file.md) 2025-11-01 [stale?] -- summary
+- [Topic Name](file.md) 2025-11-01T10:30:00+08:00 [stale?] -- summary
 ```
 
 `[stale?]` is a candidate signal, not a deletion order.
@@ -153,20 +168,20 @@ If the injected `## Global Memory` block contains a truncation warning (`memory 
 4. Topic file content is never deleted — only index lines are removed.
 5. Re-read `MEMORY.md` after trimming to confirm it is under the configured limit.
 
-## TUI browser
+## `/memory` command (user-invoked)
 
-The `/memory` command provides an interactive TUI browser. From it you can:
-- Navigate entries with arrow keys (the list wraps at both ends)
-- Press `enter` to view topic content (capped at 6 preview lines)
-- Press `[p]` to pin/unpin the highlighted entry
-- Press `[r]` to remove the highlighted entry (with confirmation)
-- Press `esc` to exit
+The user can run `/memory` from the prompt — it is not a tool the agent calls itself. The command surface:
 
-Both hotkeys always act on the entry currently highlighted, and pin/remove resolve it by exact filename, so similarly-named entries are never confused.
+| Command | What it does |
+|---|---|
+| `/memory` | Opens the interactive browser: arrow keys to navigate (the list wraps at both ends), `enter` to view topic content (capped at 6 preview lines), `[p]` to pin/unpin the highlighted entry, `[r]` to remove it (with a confirmation prompt), `esc` to exit |
+| `/memory <text>` | Stores `<text>` as a new topic via `write_memory` (queued as a follow-up while the agent is busy) |
+| `/memory search <query>` | Opens the same browser pre-filtered to matches — index name/filename/summary plus topic-file bodies of indexed entries (unindexed files are excluded). Query must not be blank |
+| `/memory pin <topic>` / `/memory unpin <topic>` | Pins or unpins a named entry; alternatively use the browser's `[p]` hotkey |
+| `/memory remove <topic>` | Removes the matching entry after a confirmation prompt (refused if pinned — unpin first) |
+| `/memory consolidate` | Instructs the agent to scan the current conversation and call `write_memory` for each undocumented fact, decision, discovery, or config detail that belongs in memory under the current `memory.jsonc` rules — use at natural session breakpoints. `consolidate_on_compact: true` in `memory.jsonc` runs it automatically after threshold compaction (it also stores pi's compaction summary as the next `HANDOFF.md` orientation entry) |
 
-`/memory search <query>` searches indexed topics only and opens the same browser pre-filtered to matching entries. Removed and unindexed topic files are excluded. Removal and pin queries must not be blank.
-
-`/memory consolidate` instructs the agent to scan the current conversation and call `write_memory` for each undocumented fact, decision, discovery, or config detail that belongs in memory under your current `memory.jsonc` rules. Use at natural session breakpoints or before switching context. Enable `consolidate_on_compact: true` in `memory.jsonc` to run this automatically after threshold compaction; that path also stores pi's compaction summary as the next `HANDOFF.md` orientation entry.
+In the browser, pin/remove act on the highlighted entry and resolve it by exact filename, so similarly-named entries are never confused.
 
 ## Persist rules
 
@@ -220,4 +235,4 @@ If no `## Memory Rules` block is in your context, read `~/.pi/agent/memory.jsonc
 
 Config scalars are consumed by the extension and never injected into the system prompt. Changes take effect on the next user prompt — no reload required.
 
-Missing-index reads do not create files. Mutations retain their acquired directory: local contention refuses after about 500 ms; shared mode waits about 2 s and retries once after 1 s. Retry busy results instead of bypassing the lock. Startup recap retirement and carry-over are locked; shared removals record `.ocl-removed` before deleting index lines, and migration respects both removal lists. Files must be safe regular `.md` files. Writes are atomic per file and ordinary failures attempt rollback; abrupt termination may leave recoverable drift. The OpenCode sibling attaches memory on every model request, while this extension's scheduled pi injection remains unchanged.
+Missing-index reads do not create files. Busy results are transient — retry after a moment. Rejected writes leave existing entries and files untouched, and topic files survive removal (only the index line is removed). Detailed operation mechanics (locks, rollback, carry-over) live in `docs/architecture.md`.
