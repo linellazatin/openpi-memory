@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file.
 - Added pi 1.7.0 to the CI compatibility matrix, retaining the pi 0.87.0 floor and pi 1.2.0 lockfile dev baseline.
 - Refreshed compatibility documentation for pi 1.7.0 and formalized the lockfile baseline posture (per-leg CI installs override it); no pi API migration was required.
 - Documented the deliberate `session_compact_failed` omission and the independence of `--agent-dir`/`PI_CODING_AGENT_DIR` and `PI_SHARED_MEMORY_HOME` from the shared store.
+- Clarified the memory skill (`skills/memory/SKILL.md`) for straight-forward use: it now states the index path explicitly (local vs. shared, switching on `shared_dir`, plus a cross-tool caution for the shared store), shows full ISO 8601 dates with host timezone offset in both format examples, documents `shared_dir` semantics, `HANDOFF.md`, and compaction reinjection, adds a known-failure-modes section (pinned-entry removal -> unpin first, ambiguous matches -> exact or narrower query, transient busy results), reframes `/memory` as user-invoked with the full command surface (`/memory <text>`, `search`, `pin`/`unpin`, `remove`, `consolidate`) in a table, and defers detailed operation mechanics to `docs/architecture.md`.
 
 ### Tests
 
