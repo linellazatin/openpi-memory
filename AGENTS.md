@@ -32,6 +32,7 @@ Top-level layout:
 
 Recent versions noted in the README:
 
+- **v0.3.13**: pi 1.7.0 compatibility (CI matrix + docs only). Pi 1.7.0 added to the matrix; compatibility documentation refreshed; deliberate `session_compact_failed` omission and shared-store independence documented. No pi API migration; regression suite unchanged at 145 core and 18 extension checks.
 - **v0.3.12**: pi 1.6.0 compatibility and fixes for disabled handoffs, pin metadata, blank mutation queries, migration retries, and indexed-only search. Regression suite: 145 core and 18 extension checks on pi 1.2.0 and 1.6.0.
 - **v0.3.11**: bounded handoff entries (12 KiB including metadata/markers), tail history reads (50 KiB), UTF-8-safe truncation, and legacy newline handling. Pi 1.5.0 joins CI; the npm package includes the changelog.
 - **v0.3.10** — pi 1.2 compatibility: custom-message runs do not advance user-prompt injection state or consume handoffs; legacy events remain supported. Lockfile dev baseline is pi 1.2.0; CI covers 0.87.0, 0.99.1, 1.1.0, and 1.2.0.

@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.13] - 2026-12-02
+
+### Changed
+
+- Added pi 1.7.0 to the CI compatibility matrix, retaining the pi 0.87.0 floor and pi 1.2.0 lockfile dev baseline.
+- Refreshed compatibility documentation for pi 1.7.0 and formalized the lockfile baseline posture (per-leg CI installs override it); no pi API migration was required.
+- Documented the deliberate `session_compact_failed` omission and the independence of `--agent-dir`/`PI_CODING_AGENT_DIR` and `PI_SHARED_MEMORY_HOME` from the shared store.
+
+### Tests
+
+- Typecheck and 145 core and 18 extension checks pass on pi 1.2.0, 1.6.0, and 1.7.0; 1.7.0 was additionally verified with a live pi session (real CLI, local litellm-proxy, isolated `--agent-dir`) completing real `write_memory`/`MEMORY.md`/`memory.jsonc` operations end to end.
+
 ## [0.3.12] - 2026-11-24
 
 ### Fixed

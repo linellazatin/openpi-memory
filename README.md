@@ -24,6 +24,12 @@ A port of [openclaude-memory](https://github.com/linellazatin/openclaude-memory)
 >
 > `Compatibility checks passed on pi 0.87.0, 0.99.1, 1.1.0, 1.2.0, 1.5.0, 1.6.0, and 1.7.0`
 >
+> ## v0.3.13 - pi 1.7.0 compatibility (CI + docs)
+>
+> - pi 1.7.0 added to the CI compatibility matrix; documentation refreshed for pi 1.7.0
+> - deliberate `session_compact_failed` omission and shared-store independence documented
+> - no pi API migration required; the pi 0.87.0 floor and pi 1.2.0 lockfile baseline are unchanged
+>
 > ## v0.3.12 - pi 1.6 compatibility
 >
 > - fixes disabled handoffs, pin metadata, blank mutation queries, migration retries, and indexed-only search
@@ -200,7 +206,7 @@ pi update --extensions
 ```
 or just always do ` --all` for convenience
 
-Versioned installs (e.g. `npm:@openlines/openpi-memory@0.3.12`) are pinned and skipped by `--extensions`. Use `pi install npm:@openlines/openpi-memory@new-version` to move to a specific version.
+Versioned installs (e.g. `npm:@openlines/openpi-memory@0.3.13`) are pinned and skipped by `--extensions`. Use `pi install npm:@openlines/openpi-memory@new-version` to move to a specific version.
 
 ## Uninstall
 
