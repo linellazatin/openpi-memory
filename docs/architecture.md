@@ -21,6 +21,8 @@ Hooks used:
 
 On pi >=1.2, `before_agent_start` also fires for extension-triggered custom-message runs. The extension skips those events before changing injection state or consuming a handoff; events without `messageType` on older supported pi versions retain the user-prompt behavior.
 
+`session_compact_failed` is deliberately not registered. On failure pi emits it with `{ reason, errorMessage, aborted, willRetry, fromExtension }` (no `compactionEntry`), but the extension's state is files-only: `session_before_compact` already reset injection state and wrote the handoff before any failure can occur, so the handoff stays on disk (usable context if the user continues after the failure), and `session_compact` never fires on failure, so no auto-resume nudge or consolidation would be sent. The extension registers no shutdown handler either: its state is files and runtime globals reset on `session_start`, nothing is torn down. If the extension is later extended (e.g. per-extension bookkeeping on compaction outcomes), revisit this omission deliberately.
+
 `write_memory` also carries `promptSnippet` and `promptGuidelines` so the model always has a reminder to persist, even on turns where the full memory block is not injected.
 
 `before_agent_start` returns a full `systemPrompt` replacement rather than patching pi's diffed `systemPromptOptions.sections`. On pi `>=0.87` this is a whole-prompt cache miss whenever the memory block re-injects (every `injectEveryNTurns`); non-injected turns keep pi's normal cached prompt. Pi still recommends the sections route (unchanged through `1.7.0`), but memory is free-form text that changes across sessions, so this cost is accepted for simplicity.
