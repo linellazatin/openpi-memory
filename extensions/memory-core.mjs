@@ -465,6 +465,11 @@ export function parseRules() {
     const raw = readStoreFileSync(MEMORY_RULES, { followSymlinks: true });
     const stripped = stripJsonc(raw);
     const obj = JSON.parse(stripped);
+    // A non-object root (array/string/number) would otherwise fall through every field
+    // check to defaults without throwing, hiding the misconfiguration — route it through
+    // the same once-per-distinct-error diagnostic as a parse failure.
+    if (typeof obj !== 'object' || obj === null || Array.isArray(obj))
+      throw new Error('memory.jsonc root must be a JSON object');
 
     return {
       alwaysPersist: Array.isArray(obj.always_persist) ? obj.always_persist : DEFAULT_RULES.alwaysPersist,
@@ -680,13 +685,22 @@ export const MAX_SUMMARY_LENGTH = 500;
 // ('Last Session Recap', 'last session recap', etc.) that toSlug() maps to this name.
 export const RESERVED_TOPIC_SLUG = 'last-session-recap';
 
+// Cap on codepoints, not code units, so a trailing surrogate pair is never split — a lone
+// surrogate would persist as U+FFFD in MEMORY.md while the frontmatter keeps the raw \uXXXX
+// escape, disagreeing on the final character.
+function capSummary(summary) {
+  const s = String(summary).replace(/\s+/g, ' ').trim();
+  if (s.length <= MAX_SUMMARY_LENGTH) return s;
+  return Array.from(s).slice(0, MAX_SUMMARY_LENGTH).join('');
+}
+
 function normalizeMemoryMetadata(topic, summary) {
   if (typeof topic !== 'string' || !topic.trim()) return 'topic must not be blank';
   if (/[\r\n\[\]\(\)]/.test(topic)) return 'topic must not contain newlines or Markdown link characters';
   if (!toSlug(topic)) return 'topic must contain at least one ASCII letter or number';
   return {
     topic: topic.trim(),
-    summary: String(summary).replace(/\s+/g, ' ').trim().slice(0, MAX_SUMMARY_LENGTH),
+    summary: capSummary(summary),
   };
 }
 
@@ -1093,10 +1107,21 @@ function capHandoffEntry(text, marker = HANDOFF_TRUNCATION) {
   return buffer.subarray(0, end).toString('utf8') + suffix;
 }
 
-function readHandoffSections() {
+// full=false (injection read) is bounded to the MAX_BYTES tail; full=true (rewrite paths)
+// reads the whole file, because a rewrite that only sees the tail would silently drop the
+// oldest retained sections once handoff_keep × MAX_HANDOFF_SUMMARY_BYTES passes MAX_BYTES.
+// The file stays design-bounded (handoff_keep capped entries, re-capped on every write),
+// so the full read cannot grow unbounded.
+function readHandoffSections(full = false) {
   migrateLegacyHandoff();
   if (!fs.existsSync(HANDOFF_FILE)) return [];
-  let { text, truncated } = readTextPrefixSync(HANDOFF_FILE, MAX_BYTES, true);
+  let text, truncated;
+  if (full) {
+    text = readStoreFileSync(HANDOFF_FILE);
+    truncated = false;
+  } else {
+    ({ text, truncated } = readTextPrefixSync(HANDOFF_FILE, MAX_BYTES, true));
+  }
   if (truncated) {
     // The tail may start inside an older entry. Keep complete newer entries when available.
     const header = /^## /m.exec(text);
@@ -1152,10 +1177,10 @@ export function writeHandoff(messages, reason, handoffKeep = DEFAULT_HANDOFF_KEE
   if (bullets.length === 0) return 'empty';
 
   const entry = capHandoffEntry(`## ${nowIso()} (${reason})\n\n${bullets.join('\n')}\n`);
-  const sections = readHandoffSections();
+  const sections = readHandoffSections(true);
   sections.push(entry);
   const pruned = sections.slice(-handoffKeep).map(s => capHandoffEntry(s.trimEnd() + '\n')).join('');
-  fs.writeFileSync(HANDOFF_FILE, pruned.trimStart(), 'utf8');
+  atomicWriteFileSync(HANDOFF_FILE, pruned.trimStart());
   return 'written';
 }
 
@@ -1176,12 +1201,12 @@ export function replaceLatestHandoffWithCompactionSummary(summary, reason, hando
     `## ${nowIso()} Consolidation (${reason})\n\n${body}\n`,
     '<!-- summary truncated: compaction summary exceeds size limit -->',
   );
-  const sections = readHandoffSections();
+  const sections = readHandoffSections(true);
   // Replace the latest section (the raw pre-compaction handoff) rather than append a second one.
   if (sections.length > 0) sections[sections.length - 1] = entry;
   else sections.push(entry);
   const pruned = sections.slice(-handoffKeep).map(s => capHandoffEntry(s.trimEnd() + '\n')).join('');
-  fs.writeFileSync(HANDOFF_FILE, pruned.trimStart(), 'utf8');
+  atomicWriteFileSync(HANDOFF_FILE, pruned.trimStart());
   return 'written';
 }
 

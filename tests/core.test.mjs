@@ -132,6 +132,25 @@ await test('inject_every_n_turns clamps to 1 minimum', async () => {
   assert.equal(r.injectEveryNTurns, 1, 'should clamp to 1');
 });
 
+await test('parseRules: non-object root falls back to defaults (with the usual parse-failure trace)', async () => {
+  const diag = [];
+  const origErr = console.error;
+  console.error = (...args) => diag.push(args.join(' '));
+  try {
+    for (const root of ['[1,2,3]', '"str"', '42']) {
+      writeRules(root);
+      const r = parseRules();
+      assert.equal(r.maxLines, 300, `${root}: maxLines falls back to default`);
+      assert.equal(r.handoffKeep, 3, `${root}: handoffKeep falls back to default`);
+    }
+  } finally {
+    console.error = origErr;
+  }
+  assert.ok(diag.some(l => l.includes('memory.jsonc parse failed')),
+    'non-object root logs the parse-failure diagnostic (silent default would hide the misconfiguration)');
+  writeRules('{ "max_lines": 900 }');
+});
+
 await test('handoff_keep defaults to 3', async () => {
   if (fs.existsSync(MEMORY_RULES)) fs.unlinkSync(MEMORY_RULES);
   const r = parseRules();
@@ -484,6 +503,16 @@ await test('write_memory: caps summary at 500 characters', async () => {
   assert.equal(stored.summary.length, 500, 'summary capped');
 });
 
+await test('write_memory: summary cap never splits a surrogate pair', async () => {
+  const summary = 'x'.repeat(499) + '\u{1F600}'; // 500 codepoints, 501 code units
+  await executeWriteMemory({ topic: 'Surrogate Cap', content: 'body', summary });
+  const stored = readIndexEntries().find(e => e.name === 'Surrogate Cap');
+  assert.equal(Array.from(stored.summary).length, 500, 'capped to 500 codepoints');
+  assert.equal(stored.summary.codePointAt(stored.summary.length - 2), 0x1F600,
+    'last codepoint is the intact emoji, not a U+FFFD replacement');
+  assert.ok(!readIndex().includes('\uFFFD'), 'no replacement character persisted to MEMORY.md');
+});
+
 await test('write_memory: rejects retired last-session-recap topic (all slug variants)', async () => {
   for (const topic of ['last-session-recap', 'Last Session Recap', 'last session recap', 'LAST-SESSION-RECAP']) {
     const result = await executeWriteMemory({ topic, content: 'body', summary: 'recap' });
@@ -682,6 +711,22 @@ await test('writeHandoff: prunes to handoff_keep sections', async () => {
   const content = fs.readFileSync(HANDOFF_FILE, 'utf8');
   const sections = content.split(/(?=^## )/m).filter(s => s.trim());
   assert.equal(sections.length, 2, 'pruned to 2 sections');
+});
+
+await test('writeHandoff: keeps handoff_keep sections even beyond the tail-read window', async () => {
+  if (fs.existsSync(HANDOFF_FILE)) fs.unlinkSync(HANDOFF_FILE);
+  // One assistant message of 15 long lines -> one bullet-capped (~12 KiB) entry per write.
+  const bigMessages = () => [{ role: 'assistant', content: [{ type: 'text',
+    text: Array.from({ length: 15 }, (_, k) => `line ${k}: ` + 'a'.repeat(850)).join('\n') }] }];
+  const KEEP = 6;
+  for (let i = 0; i < KEEP; i++) writeHandoff(bigMessages(), 'manual', KEEP);
+  const count = () => fs.readFileSync(HANDOFF_FILE, 'utf8').split(/(?=^## )/m).filter(s => s.trim()).length;
+  const size = fs.statSync(HANDOFF_FILE).size;
+  assert.ok(size > MAX_BYTES, `file (${size} bytes) exceeds the ${MAX_BYTES}-byte tail-read window`);
+  assert.equal(count(), KEEP, `all ${KEEP} retained sections present after the file passes the window`);
+  // Steady state: further rewrites must not collapse the count to the window size.
+  writeHandoff(bigMessages(), 'manual', KEEP);
+  assert.equal(count(), KEEP, 'steady-state section count stays at handoff_keep');
 });
 
 await test('writeHandoff: handoff_keep=0 is a no-op', async () => {
