@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.14] - 2026-12-04
+
+### Fixed
+
+- Handoff rewrites (`writeHandoff`, `replaceLatestHandoffWithCompactionSummary`) now read the full `HANDOFF.md` before rewriting instead of only the 50 KiB tail, so `handoff_keep` ≥ 5 no longer silently drops the oldest retained entries once the file grows past the tail-read window. Injection reads remain tail-bounded.
+- `memory.jsonc` files whose root is not an object (array, string, number, or boolean) now surface the once-per-distinct-error parse-failure diagnostic instead of silently falling back to all defaults.
+- The 500-character `write_memory` summary cap now caps codepoints instead of UTF-16 code units, so a trailing surrogate pair is no longer split into a persisted U+FFFD in `MEMORY.md` while the frontmatter kept the raw surrogate.
+- `HANDOFF.md` writes now use the store's atomic tmp+fsync+rename path like every other store write.
+
+### Changed
+
+- Added pi 1.8.0 to the CI compatibility matrix. No pi API migration was required: the 1.8.0 breaking changes (`getShellConfig()` env command transport, `SessionManager.open()` session-dir semantics, OpenRouter image API rename) are outside the extension's used surface.
+- Raised the pi floor from 0.87.0 to 1.0.0 in peerDependencies and devDependencies. The CI matrix is now 1.0.0 (floor), 1.2.0 (lockfile baseline), 1.5.0, 1.6.0, 1.7.0, and 1.8.0; the 1.1.0 leg and its host-package pinning were dropped, and every leg runs the full 18-check extension suite (the two built-in collision checks require pi >=0.99).
+
+### Tests
+
+- Typecheck, 148 core checks, and 18 extension checks pass on pi 1.0.0, 1.2.0, 1.6.0, 1.7.0, and 1.8.0; the pi 1.5.0 leg runs in CI.
+
 ## [0.3.13] - 2026-12-02
 
 ### Changed

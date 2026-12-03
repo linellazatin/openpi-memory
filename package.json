@@ -1,6 +1,6 @@
 {
   "name": "@openlines/openpi-memory",
-  "version": "0.3.13",
+  "version": "0.3.14",
   "description": "Global persistent memory for pi coding agent sessions via MEMORY.md injection",
   "keywords": [
     "pi",
@@ -44,12 +44,12 @@
     "!docs/superpowers/"
   ],
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": ">=0.87.0",
-    "@earendil-works/pi-tui": ">=0.87.0"
+    "@earendil-works/pi-coding-agent": ">=1.0.0",
+    "@earendil-works/pi-tui": ">=1.0.0"
   },
   "devDependencies": {
-    "@earendil-works/pi-coding-agent": ">=0.87.0",
-    "@earendil-works/pi-tui": ">=0.87.0",
+    "@earendil-works/pi-coding-agent": ">=1.0.0",
+    "@earendil-works/pi-tui": ">=1.0.0",
     "typebox": "1.3.16",
     "typescript": "7.0.2"
   }
