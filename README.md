@@ -22,7 +22,13 @@ A port of [openclaude-memory](https://github.com/linellazatin/openclaude-memory)
 > Considering that vast majority of people who use **pi** literally creates their own extensions, I'm shooting my shot on this memory extension that I believe is good enough to be your *ultra-simplest* memory handler.
 
 >
-> `Compatibility checks passed on pi 0.87.0, 0.99.1, 1.1.0, 1.2.0, 1.5.0, 1.6.0, and 1.7.0`
+> `Compatibility checks passed on pi 1.0.0, 1.2.0, 1.5.0, 1.6.0, 1.7.0, and 1.8.0`
+>
+> ## v0.3.14 - pi 1.0.0 floor, pi 1.8.0 compatibility, memory-file fixes
+>
+> - pi floor raised from 0.87.0 to 1.0.0 in peerDependencies and devDependencies; the CI matrix is now 1.0.0 (floor), 1.2.0 (lockfile baseline), 1.5.0, 1.6.0, 1.7.0, and 1.8.0, and pi 1.8.0 requires no pi API migration
+> - fixes handoff rewrites silently dropping retained entries once `HANDOFF.md` passes the 50 KiB tail-read window (`handoff_keep` >= 5), silent all-default fallback on non-object `memory.jsonc` roots, summaries split mid-surrogate-pair at the 500-character cap, and non-atomic `HANDOFF.md` writes
+> - regression suite is now 148 core and 18 extension checks
 >
 > ## v0.3.13 - pi 1.7.0 compatibility (CI + docs)
 >
@@ -35,23 +41,6 @@ A port of [openclaude-memory](https://github.com/linellazatin/openclaude-memory)
 > - fixes disabled handoffs, pin metadata, blank mutation queries, migration retries, and indexed-only search
 > - compatibility assessment passed 141 core and 17 extension checks on pi 1.6.0; live-provider compaction, interactive rendering, and end-to-end tool invocation were not tested
 > - CI includes pi 1.6.0; the pi 0.87.0 floor is unchanged
->
-> ## v0.3.11 - bounded compaction handoffs and pi 1.5 compatibility
-> - handoff entries are capped at 12 KiB with truncation markers; history reads inspect only the final 50 KiB
-> - typecheck and 141 core checks pass on pi 1.5.0 and 0.87.0; extension checks pass 17 on 1.5.0 and 15 on the floor
-> - CI includes pi 1.5.0, the npm package includes the changelog for update notices, and the pi 0.87.0 floor is unchanged
->
-> ## v0.3.10 - pi 1.2 compatibility
-> - custom-message runs do not advance the user-prompt injection interval or consume compaction handoffs
-> - legacy events remain supported; typecheck and 134 core checks pass on pi 0.87.0, 0.99.1, 1.1.0, and 1.2.0
-> - 17 extension checks pass on pi 0.99.1/1.1.0/1.2.0; 15 pass on 0.87.0, where built-in collision checks are skipped
->
-> ## v0.3.9 - shared-store coordination (feat. openclaude-memory)
-> - missing-index reads stay in memory; startup recap retirement runs under the directory lock
-> - local lock contention refuses instead of hanging; mutations retain the acquired directory across config changes
-> - migration locks local then shared and respects removal lists; unrelated unindexed slug owners are preserved
-> - atomic writes flush and clean temporary files, no-follow reads verify descriptors, and failed writes attempt rollback
-> - append and replace refresh current frontmatter metadata; 134 core tests and 12 real-loader checks pass on pi 0.99.1 and pi 1.0.0
 >
 > see [CHANGELOG](CHANGELOG.md) for more details
 
@@ -191,7 +180,7 @@ pi install git:github.com/linellazatin/openpi-memory
 
 The extension and skill load automatically after install. No further setup.
 
-**Requires pi coding agent `>=0.87.0`** (tests and typecheck verified on pi `0.87.0`, `0.99.1`, `1.1.0`, `1.2.0`, `1.5.0`, `1.6.0`, and `1.7.0`). This is declared as an advisory `peerDependency` — pi provides its own copy of the API at runtime, so npm won't hard-block an older install; if you're on an older pi and auto-resume/consolidation stop working, upgrade pi.
+**Requires pi coding agent `>=1.0.0`** (tests and typecheck verified on pi `1.0.0`, `1.2.0`, `1.5.0`, `1.6.0`, `1.7.0`, and `1.8.0`). This is declared as an advisory `peerDependency` — pi provides its own copy of the API at runtime, so npm won't hard-block an older install; if you're on an older pi and auto-resume/consolidation stop working, upgrade pi.
 
 ## Update
 
@@ -206,7 +195,7 @@ pi update --extensions
 ```
 or just always do ` --all` for convenience
 
-Versioned installs (e.g. `npm:@openlines/openpi-memory@0.3.13`) are pinned and skipped by `--extensions`. Use `pi install npm:@openlines/openpi-memory@new-version` to move to a specific version.
+Versioned installs (e.g. `npm:@openlines/openpi-memory@0.3.14`) are pinned and skipped by `--extensions`. Use `pi install npm:@openlines/openpi-memory@new-version` to move to a specific version.
 
 ## Uninstall
 

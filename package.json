@@ -1,6 +1,6 @@
 {
   "name": "@openlines/openpi-memory",
-  "version": "0.3.13",
+  "version": "0.3.14",
   "description": "Global persistent memory for pi coding agent sessions via MEMORY.md injection",
   "keywords": [
     "pi",
