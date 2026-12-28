@@ -26,9 +26,10 @@ A port of [openclaude-memory](https://github.com/linellazatin/openclaude-memory)
 >
 > ## v0.3.15 - pi 1.12.0 compatibility coverage and CI streamlining (CI only)
 >
-> - streamlined the CI compatibility matrix to pi 1.0.0 (floor), 1.2.0 (lockfile baseline), and 1.12.0 (assessed), with a step verifying the complete `@earendil-works/pi-*` cohort matches the selected release; no pi API migration, no source changes
+> - streamlined the CI compatibility matrix to pi 1.0.0 (floor), 1.2.0 (lockfile baseline), and 1.12.0 (assessed), with cohort verification for releases that pin Pi siblings exactly; no pi API migration or source changes
 > - regression suite unchanged at 148 core and 18 extension checks, passing on pi 1.12.0
 > - added a weekly canary workflow that tests the registry's current latest stable pi and opens an issue on failure; new minors join the matrix only through a full assessment
+> - the locked pi 1.2.0 development host has upstream dependency advisories; those locked packages are not shipped with the extension. See [development audit notes](docs/architecture.md#development).
 >
 > ## v0.3.14 - pi 1.0.0 floor, pi 1.8.0 compatibility, memory-file fixes
 >
