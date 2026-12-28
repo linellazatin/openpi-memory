@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        pi-version: ['1.0.0', '1.2.0', '1.5.0', '1.6.0', '1.7.0', '1.8.0']
+        pi-version: ['1.0.0', '1.2.0', '1.5.0', '1.6.0', '1.7.0', '1.8.0', '1.11.0', '1.12.0']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,5 +22,26 @@ jobs:
         run: |
           packages=("@earendil-works/pi-coding-agent@${{ matrix.pi-version }}" "@earendil-works/pi-tui@${{ matrix.pi-version }}")
           npm install --no-save --package-lock=false "${packages[@]}"
+      - name: Verify the exact-pinned Pi cohort
+        run: |
+          node -e '
+            const { execFileSync } = require("node:child_process");
+            const { readFileSync } = require("node:fs");
+            const manifest = JSON.parse(readFileSync("node_modules/@earendil-works/pi-coding-agent/package.json", "utf8"));
+            const deps = manifest.dependencies || {};
+            const siblings = Object.keys(deps).filter((name) => name.startsWith("@earendil-works/pi-"));
+            const exact = siblings.every((name) => /^\d+\.\d+\.\d+$/.test(deps[name]));
+            if (!exact) {
+              console.log("Pi " + manifest.version + " declares range pins for its siblings; exact-cohort verification does not apply");
+              process.exit(0);
+            }
+            const rows = JSON.parse(execFileSync("npm", ["query", "[name^=\"@earendil-works/pi-\"]"], { encoding: "utf8" }));
+            const drift = rows.filter((row) => row.version !== manifest.version);
+            if (drift.length) {
+              console.error(drift.map((row) => row.name + "@" + row.version + " (expected " + manifest.version + ")").join("\n"));
+              process.exit(1);
+            }
+            console.log("Verified Pi " + manifest.version + " cohort: " + new Set(rows.map((row) => row.name)).size + " packages");
+          '
       - run: npm run typecheck
       - run: npm test
