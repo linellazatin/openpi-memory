@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.15] - 2026-12-28
+
+### Changed
+
+- Streamlined the CI compatibility matrix to pi 1.0.0 (floor), 1.2.0 (lockfile baseline), and 1.12.0 (assessed), plus a verification step that checks the installed `@earendil-works/pi-*` cohort matches the selected release wherever that release pins its siblings exactly (1.12.0 does; the caret-era 1.0.0 and 1.2.0 lanes keep their previous behavior and report the skip). No pi API migration was required: pi 1.12.0 is a small host delta (a `semver` security bump, a `bash` timeout-message fix, and Radius/Google wording) outside the extension's used surface.
+- Added a weekly canary workflow (`pi-canary.yml`) that runs the full suite against the registry's current latest stable pi and opens an issue when it fails; new minors join the compatibility matrix only through a full assessment.
+
+### Dependency audit
+
+- The unchanged pi 1.2.0 development lock inherits upstream advisories through the Pi host, including `cross-spawn`, `undici`, and `ws`. The extension does not bundle the host or this lockfile. The production-only audit and the packed consumer tested with pi 1.12.0 reported no advisories. See the [development notes](docs/architecture.md#development) for audit scope and commands.
+
+### Tests
+
+- Typecheck, 148 core checks, and 18 extension checks pass on pi 1.12.0; the pi 1.2.0 lockfile baseline is unchanged.
+
 ## [0.3.14] - 2026-12-04
 
 ### Fixed
